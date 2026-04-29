@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caso Aperto — Il Regalo Segreto</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0b0f;
+    --surface: #16131a;
+    --surface2: #1e1a25;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #f0ecf8;
+    --text2: #9b94ab;
+    --text3: #5c5568;
+    --accent: #c8a96e;
+    --accent2: #e8c98e;
+    --pink: #e07090;
+    --pink2: #f090b0;
+    --purple: #9b7ed4;
+    --teal: #5ec4a0;
+    --red: #e05555;
+    --green: #5ec47a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  .scanline {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .container {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+    position: relative;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    padding: 3rem 0 2rem;
+    position: relative;
+  }
+
+  .case-stamp {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 14px;
+    margin-bottom: 1.5rem;
+  }
+
+  .main-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 7vw, 52px);
+    font-weight: 400;
+    line-height: 1.15;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+
+  .main-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: var(--text2);
+    letter-spacing: 0.5px;
+    margin-bottom: 2.5rem;
+  }
+
+  /* PROGRESS */
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 2rem;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 2px;
+    background: var(--surface2);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--pink));
+    border-radius: 1px;
+    transition: width 0.6s cubic-bezier(.4,0,.2,1);
+    width: 0%;
+  }
+
+  .progress-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    min-width: 40px;
+    text-align: right;
+  }
+
+  /* SCREENS */
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeUp 0.4s ease both; }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border2), transparent);
+  }
+
+  .card-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-tag .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s ease infinite;
+  }
+
+  .card-tag .dot.pink { background: var(--pink); }
+  .card-tag .dot.teal { background: var(--teal); }
+
+  h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    font-weight: 400;
+    color: var(--text);
+    margin-bottom: 1rem;
+    line-height: 1.3;
+  }
+
+  p {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.75;
+    margin-bottom: 0.75rem;
+  }
+
+  /* CLUE BOX */
+  .clue {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 10px 10px 0;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--accent2);
+    line-height: 1.8;
+    position: relative;
+  }
+
+  .clue .clue-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 0.5rem;
+  }
+
+  /* OPTIONS */
+  .options { display: flex; flex-direction: column; gap: 10px; margin-top: 1.5rem; }
+
+  .option-btn {
+    background: transparent;
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .option-btn:hover {
+    background: var(--surface2);
+    border-color: var(--border2);
+    transform: translateX(4px);
+  }
+
+  .option-btn.correct {
+    background: rgba(94, 196, 122, 0.08);
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  .option-btn.wrong {
+    background: rgba(224, 85, 85, 0.08);
+    border-color: var(--red);
+    color: var(--red);
+    animation: shake 0.4s ease;
+  }
+
+  .option-letter {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    min-width: 18px;
+  }
+
+  /* TEXT INPUT */
+  .input-wrap { margin: 1.25rem 0; }
+
+  .input-wrap input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-wrap input:focus {
+    border-color: var(--accent);
+  }
+
+  .input-wrap input.correct {
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  .input-wrap input.wrong {
+    border-color: var(--red);
+    animation: shake 0.4s ease;
+  }
+
+  /* FEEDBACK */
+  .feedback {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-top: 0.75rem;
+    display: none;
+  }
+
+  .feedback.ok {
+    display: block;
+    background: rgba(94, 196, 122, 0.08);
+    border: 1px solid rgba(94, 196, 122, 0.25);
+    color: var(--green);
+  }
+
+  .feedback.no {
+    display: block;
+    background: rgba(224, 85, 85, 0.08);
+    border: 1px solid rgba(224, 85, 85, 0.25);
+    color: var(--red);
+  }
+
+  /* BUTTONS */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-top: 1rem;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  /* CIPHER */
+  .cipher-grid {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 1.25rem 0;
+  }
+
+  .cipher-word {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    position: relative;
+  }
+
+  .cipher-word .first-letter {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .cipher-word .rest {
+    color: var(--text3);
+  }
+
+  /* REVEAL SCREEN */
+  .reveal-screen {
+    text-align: center;
+    padding: 1rem 0;
+  }
+
+  .reveal-decoration {
+    font-size: 56px;
+    margin-bottom: 1.5rem;
+    animation: bounceIn 0.6s cubic-bezier(.36,.07,.19,.97) forwards;
+  }
+
+  .reveal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 6vw, 42px);
+    font-weight: 400;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+    line-height: 1.2;
+  }
+
+  .reveal-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .gift-card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 2rem;
+    margin: 2rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .gift-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(200,169,110,0.05) 0%, transparent 60%, rgba(224,112,144,0.05) 100%);
+    pointer-events: none;
+  }
+
+  .gift-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .gift-item:last-child { border-bottom: none; }
+
+  .gift-emoji {
+    font-size: 28px;
+    flex-shrink: 0;
+  }
+
+  .gift-text h3 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .gift-text p {
+    font-size: 13px;
+    color: var(--text2);
+    margin: 0;
+  }
+
+  .amount-badge {
+    display: inline-block;
+    background: rgba(200,169,110,0.12);
+    border: 1px solid rgba(200,169,110,0.3);
+    color: var(--accent2);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-left: 8px;
+  }
+
+  .love-note {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 16px;
+    color: var(--text2);
+    text-align: center;
+    margin: 1.5rem 0;
+    line-height: 1.6;
+    padding: 1.5rem;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hearts {
+    font-size: 24px;
+    letter-spacing: 6px;
+    margin: 1rem 0;
+    animation: heartbeat 1.5s ease infinite;
+  }
+
+  /* INTRO SCREEN */
+  .intro-deco {
+    position: relative;
+    margin-bottom: 2rem;
+  }
+
+  .folder-icon {
+    font-size: 64px;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  .classified {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--red);
+    border: 2px solid var(--red);
+    padding: 5px 16px;
+    transform: rotate(-3deg);
+    margin-top: 1rem;
+    opacity: 0.8;
+  }
+
+  .step-counter {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 1.5rem 0;
+  }
+
+  .step-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    transition: all 0.3s ease;
+  }
+
+  .step-dot.active { background: var(--pink); border-color: var(--pink); }
+  .step-dot.done { background: var(--teal); border-color: var(--teal); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  @keyframes bounceIn {
+    0% { transform: scale(0.3); opacity: 0; }
+    50% { transform: scale(1.1); }
+    70% { transform: scale(0.9); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes heartbeat {
+    0%, 100% { transform: scale(1); }
+    15% { transform: scale(1.15); }
+    30% { transform: scale(1); }
+    45% { transform: scale(1.08); }
+    60% { transform: scale(1); }
+  }
+
+  @keyframes revealGlow {
+    from { box-shadow: 0 0 0 0 rgba(200,169,110,0); }
+    to { box-shadow: 0 0 40px 10px rgba(200,169,110,0.08); }
+  }
+
+  .hint-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 1px;
+    margin-top: 0.5rem;
+  }
+
+  /* Ornament lines */
+  .ornament {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 2rem 0;
+    color: var(--text3);
+    font-size: 12px;
+  }
+  .ornament::before, .ornament::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="container">
+
+  <!-- INTRO -->
+  <div id="intro" class="screen active">
+    <div class="header">
+      <div class="case-stamp">Caso riservato — nr. 001</div>
+      <div class="intro-deco">
+        <div class="folder-icon">🗂️</div>
+        <div><span class="classified">Classificato</span></div>
+      </div>
+      <h1 class="main-title">Il <em>regalo</em><br>segreto</h1>
+      <p class="subtitle">Solo per i tuoi occhi, agente</p>
+    </div>
+
+    <div class="card">
+      <div class="card-tag"><div class="dot"></div> Briefing iniziale</div>
+      <h2>Benvenuta, agente</h2>
+      <p>Il tuo regalo di compleanno è stato nascosto con cura. Per scoprirlo, dovrai risolvere tre casi in sequenza.</p>
+      <p>Ogni indizio ti porterà più vicina alla verità. Sei pronta?</p>
+      <div class="step-counter">
+        <div class="step-dot active" id="dot1"></div>
+        <div class="step-dot" id="dot2"></div>
+        <div class="step-dot" id="dot3"></div>
+      </div>
+      <button class="btn-primary" onclick="goTo('c1')">
+        Apri il caso →
+      </button>
+    </div>
+  </div>
+
+  <!-- CASO 1 -->
+  <div id="c1" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="prog" style="width:5%"></div></div>
+      <div class="progress-label" id="prog-label">1 / 3</div>
+    </div>
+
+    <div class="card">
+      <div class="card-tag"><div class="dot"></div> Caso 1 di 3 — L'aperitivo del mistero</div>
+      <h2>Il luogo del misfatto</h2>
+      <p>Un informatore anonimo ha lasciato questo messaggio prima di sparire nel nulla:</p>
+      <div class="clue">
+        <div class="clue-label">📁 Indizio #1</div>
+        Il regalo riguarda un posto famoso per bolle arancioni e tramonti. Il nome ha qualcosa di italiano e spumeggiante. Non è solo un drink — è un rituale.
+      </div>
+      <p>Di che tipo di locale si tratta?</p>
+      <div class="options">
+        <button class="option-btn" onclick="wrong1(this)">
+          <span class="option-letter">A</span> Una pizzeria artigianale
+        </button>
+        <button class="option-btn" onclick="right1(this)">
+          <span class="option-letter">B</span> Un bar famoso per lo Spritz
+        </button>
+        <button class="option-btn" onclick="wrong1(this)">
+          <span class="option-letter">C</span> Una caffetteria storica
+        </button>
+        <button class="option-btn" onclick="wrong1(this)">
+          <span class="option-letter">D</span> Un ristorante giapponese
+        </button>
+      </div>
+      <div class="feedback" id="fb1"></div>
+    </div>
+  </div>
+
+  <!-- CASO 2 -->
+  <div id="c2" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="prog2" style="width:38%"></div></div>
+      <div class="progress-label">2 / 3</div>
+    </div>
+
+    <div class="card">
+      <div class="card-tag"><div class="dot pink"></div> Caso 2 di 3 — Il codice cifrato</div>
+      <h2>Decifra il messaggio</h2>
+      <p>Negli archivi segreti è stata trovata questa lista di parole misteriose. Prendi la <strong style="color:var(--accent)">prima lettera</strong> di ciascuna:</p>
+
+      <div class="cipher-grid">
+        <div class="cipher-word"><span class="first-letter">S</span><span class="rest">ole</span></div>
+        <div class="cipher-word"><span class="first-letter">P</span><span class="rest">rato</span></div>
+        <div class="cipher-word"><span class="first-letter">R</span><span class="rest">egalo</span></div>
+        <div class="cipher-word"><span class="first-letter">I</span><span class="rest">nsieme</span></div>
+        <div class="cipher-word"><span class="first-letter">T</span><span class="rest">ramonto</span></div>
+        <div class="cipher-word"><span class="first-letter">Z</span><span class="rest">aino</span></div>
+      </div>
+
+      <p>Che parola ottieni?</p>
+      <div class="input-wrap">
+        <input type="text" id="inp2" placeholder="_ _ _ _ _ _" maxlength="10" oninput="checkWord()" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="hint-text">↑ scrivi la parola in lettere (senza spazi)</div>
+      <div class="feedback" id="fb2"></div>
+    </div>
+  </div>
+
+  <!-- CASO 3 -->
+  <div id="c3" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="prog3" style="width:70%"></div></div>
+      <div class="progress-label">3 / 3</div>
+    </div>
+
+    <div class="card">
+      <div class="card-tag"><div class="dot teal"></div> Caso 3 di 3 — Il testimone finale</div>
+      <h2>L'ultimo indizio</h2>
+      <p>L'informatore ha lasciato un'ultima testimonianza prima di sparire:</p>
+      <div class="clue">
+        <div class="clue-label">📁 Indizio #3</div>
+        Il valore del regalo è un numero intero. È 15 volte la base di tutto: un singolo euro. Non è contante — è una piccola carta magica che si usa proprio in quel bar spumeggiante.
+      </div>
+      <p>Di quanto vale il regalo?</p>
+      <div class="options">
+        <button class="option-btn" onclick="wrong3(this)">
+          <span class="option-letter">A</span> 10 euro
+        </button>
+        <button class="option-btn" onclick="right3(this)">
+          <span class="option-letter">B</span> 15 euro
+        </button>
+        <button class="option-btn" onclick="wrong3(this)">
+          <span class="option-letter">C</span> 20 euro
+        </button>
+        <button class="option-btn" onclick="wrong3(this)">
+          <span class="option-letter">D</span> 25 euro
+        </button>
+      </div>
+      <div class="feedback" id="fb3"></div>
+    </div>
+  </div>
+
+  <!-- FINALE -->
+  <div id="finale" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" style="width:100%"></div></div>
+      <div class="progress-label" style="color:var(--teal)">✓</div>
+    </div>
+
+    <div class="reveal-screen">
+      <div class="reveal-decoration">🎁</div>
+      <div class="case-stamp" style="opacity:1; border-color:var(--teal); color:var(--teal)">Caso risolto</div>
+      <h1 class="reveal-title" style="margin-top:1rem;">Hai trovato<br>il tuo <em>regalo</em></h1>
+    </div>
+
+    <div class="gift-card" style="animation: revealGlow 1s ease 0.5s both;">
+      <div class="gift-item">
+        <div class="gift-emoji">🍹</div>
+        <div class="gift-text">
+          <h3>Gift Card Spritz Bernate <span class="amount-badge">15€</span></h3>
+          <p>Una piccola carta magica per i tuoi aperitivi preferiti</p>
+        </div>
+      </div>
+      <div class="gift-item">
+        <div class="gift-emoji">🧺</div>
+        <div class="gift-text">
+          <h3>Un picnic con noi</h3>
+          <p>Prato, sole, risate — e tanta voglia di stare insieme</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="love-note">
+      "Perché i momenti più belli non si comprano,<br>si vivono insieme — e noi vogliamo viverli con te."
+    </div>
+
+    <div style="text-align:center;">
+      <div class="hearts">❤️ 🧡 💛</div>
+      <p style="font-family:'DM Mono',monospace; font-size:12px; letter-spacing:2px; color:var(--text3); margin-top:0.5rem;">BUON COMPLEANNO</p>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  function goTo(id) {
+    document.querySelectorAll('.screen').forEach(function(s) {
+      s.classList.remove('active');
+    });
+    var el = document.getElementById(id);
+    el.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function wrong1(btn) {
+    btn.classList.add('wrong');
+    setTimeout(() => btn.classList.remove('wrong'), 500);
+    const fb = document.getElementById('fb1');
+    fb.className = 'feedback no';
+    fb.textContent = '✕ Pista sbagliata — riprova, agente.';
+  }
+
+  function right1(btn) {
+    btn.classList.add('correct');
+    const fb = document.getElementById('fb1');
+    fb.className = 'feedback ok';
+    fb.textContent = '✓ Esatto! Apertura del secondo fascicolo...';
+    document.getElementById('dot1').className = 'step-dot done';
+    document.getElementById('dot2').className = 'step-dot active';
+    setTimeout(() => goTo('c2'), 1000);
+  }
+
+  let wrongCount2 = 0;
+  function checkWord() {
+    const val = document.getElementById('inp2').value.trim().toUpperCase();
+    const input = document.getElementById('inp2');
+    const fb = document.getElementById('fb2');
+    if (val === 'SPRITZ') {
+      input.classList.add('correct');
+      fb.className = 'feedback ok';
+      fb.textContent = '✓ Esatto — la parola è SPRITZ! Ottimo lavoro, agente.';
+      document.getElementById('dot2').className = 'step-dot done';
+      document.getElementById('dot3').className = 'step-dot active';
+      setTimeout(() => goTo('c3'), 1200);
+    } else if (val.length >= 6) {
+      input.classList.remove('correct');
+      input.classList.add('wrong');
+      fb.className = 'feedback no';
+      fb.textContent = '✕ Non è questa — controlla le prime lettere di ogni parola.';
+      setTimeout(() => input.classList.remove('wrong'), 500);
+    } else {
+      input.classList.remove('correct', 'wrong');
+      fb.className = 'feedback';
+    }
+  }
+
+  function wrong3(btn) {
+    btn.classList.add('wrong');
+    setTimeout(() => btn.classList.remove('wrong'), 500);
+    const fb = document.getElementById('fb3');
+    fb.className = 'feedback no';
+    fb.textContent = '✕ Non è questo — rileggi l\'indizio.';
+  }
+
+  function right3(btn) {
+    btn.classList.add('correct');
+    const fb = document.getElementById('fb3');
+    fb.className = 'feedback ok';
+    fb.textContent = '✓ Perfetto! Preparazione della rivelazione finale...';
+    setTimeout(() => goTo('finale'), 1000);
+  }
+</script>
+</body>
+</html>
